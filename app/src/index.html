@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Didjo Standard</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--ink:#eef0f3;--mute:#8d94a0;--ok:#3ddc97;--pause:#ffb347;--off:#6b7280}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:1.25rem}
+h1{font-size:1.25rem;margin:0 0 1rem}label{display:block;color:var(--mute);margin:.75rem 0 .25rem}
+input,select,button{width:100%;padding:.6rem .7rem;border-radius:8px;border:1px solid #2c313a;background:var(--panel);color:var(--ink);font:inherit}
+button{background:var(--ok);color:#0b1f16;border:0;font-weight:600;margin-top:1rem;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.status{display:flex;align-items:center;gap:.5rem;margin:1rem 0}.dot{width:.8rem;height:.8rem;border-radius:50%;background:var(--ok)}
+ul{list-style:none;padding:0}li{padding:.6rem .7rem;background:var(--panel);border-radius:8px;margin-bottom:.4rem;display:flex;justify-content:space-between}
+.err{color:#ff7a7a;margin-top:.75rem}
+</style></head><body>
+<h1>Didjo Standard</h1>
+<label for="site">Adresse du site</label><input id="site" placeholder="https://mon-standard.vercel.app">
+<label for="token">Jeton de l'app</label><input id="token" type="password">
+<button id="go">Se connecter</button><div class="err" id="err" role="alert"></div>
+<div id="main" hidden>
+  <div class="status"><span class="dot" id="dot"></span>
+    <select id="state" aria-label="Statut"><option value="ok">Disponible</option><option value="pause">En pause</option><option value="off">Hors ligne</option></select></div>
+  <p style="color:var(--mute)">Menu vocal actuel</p><ul id="list"></ul>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+$("site").value=localStorage.site||"";$("token").value=localStorage.token||"";
+$("go").onclick=async()=>{
+  $("err").textContent="";
+  try{
+    const list=await window.__TAURI__.core.invoke("fetch_employees",{site:$("site").value,token:$("token").value});
+    localStorage.site=$("site").value;localStorage.token=$("token").value;
+    $("list").innerHTML=list.map(e=>`<li><span>${e.name}</span><span>touche ${e.key}</span></li>`).join("")||"<li>Aucun employé configuré</li>";
+    $("main").hidden=false;
+  }catch(e){$("err").textContent=String(e);}
+};
+$("state").onchange=e=>{$("dot").style.background=`var(--${e.target.value})`};
+</script></body></html>
