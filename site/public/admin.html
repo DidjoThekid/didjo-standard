@@ -1,1 +1,47 @@
-
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administration · Didjo Standard</title>
+<style>
+:root{--bg:#14161a;--panel:#1d2026;--ink:#eef0f3;--mute:#8d94a0;--ok:#3ddc97;--bad:#ff7a7a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}h1{margin:0 0 1rem}h2{font-size:1.05rem;margin:2rem 0 .6rem}
+section{background:var(--panel);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem}
+input,button{padding:.5rem .7rem;border-radius:8px;border:1px solid #2c313a;background:#14161a;color:var(--ink);font:inherit;margin:.2rem .3rem .2rem 0}
+button{background:var(--ok);color:#0b1f16;border:0;font-weight:600;cursor:pointer}button.del{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+table{width:100%;border-collapse:collapse}td,th{padding:.4rem .5rem;text-align:left;border-bottom:1px solid #2c313a;vertical-align:top}th{color:var(--mute);font-weight:500}
+code{font-size:.8rem;color:var(--mute);word-break:break-all}.err{color:var(--bad)}.wide{width:min(100%,28rem)}
+</style>
+<body><main><h1>Administration</h1>
+<section id="login"><label>Mot de passe <input id="pw" type="password"></label><button id="in">Entrer</button><p class="err" id="err" role="alert"></p></section>
+<div id="app" hidden>
+<section><h2 style="margin-top:0">Message d'accueil</h2><input id="greet" class="wide"><button id="sg">Enregistrer</button></section>
+<section><h2 style="margin-top:0">Employés</h2><div style="overflow-x:auto"><table id="emps"></table></div>
+<input id="en" placeholder="Nom"><input id="enum" placeholder="+33742859644"><button id="ae">Ajouter l'employé</button>
+<p style="color:var(--mute)">Le jeton sert à connecter l'app de l'employé.</p></section>
+<section><h2 style="margin-top:0">Motifs d'appel</h2><div id="rs"></div><input id="rl" placeholder="Nouveau motif"><button id="ar">Ajouter le motif</button></section>
+<section><h2 style="margin-top:0">Derniers appels</h2><div style="overflow-x:auto"><table id="cs"></table></div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ST={ok:"Disponible",pause:"En pause",off:"Hors ligne",waiting:"En attente",ringing:"Sonne",done:"Terminé",missed:"Manqué"};
+let pw=sessionStorage.pw||"";
+async function call(body){
+  const r=await fetch("/api/admin",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+pw,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d;
+}
+function render(d){
+  $("login").hidden=true;$("app").hidden=false;$("greet").value=d.greeting;
+  $("emps").innerHTML="<tr><th>Nom</th><th>Numéro</th><th>Statut</th><th>Jeton de l'app</th><th></th></tr>"+
+    d.employees.map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.number)}</td><td>${ST[e.status]||""}</td><td><code>${h(e.token)}</code></td><td><button class="del" onclick="act('delEmployee',{id:${+e.id}})">Supprimer</button></td></tr>`).join("");
+  $("rs").innerHTML=d.reasons.map(r=>`<div>${h(r.label)} <button class="del" onclick="act('delReason',{id:${+r.id}})">Supprimer</button></div>`).join("");
+  $("cs").innerHTML="<tr><th>Date</th><th>De</th><th>Motif</th><th>Employé</th><th>État</th></tr>"+
+    d.calls.map(c=>`<tr><td>${new Date(c.created_at).toLocaleString("fr-FR")}</td><td>${h(c.from_number)}</td><td>${h(c.reason)}</td><td>${h(c.employee)}</td><td>${ST[c.state]||""}</td></tr>`).join("");
+}
+async function act(action,extra){try{render(await call({action,...extra}));$("err").textContent=""}catch(e){alert(e.message)}}
+$("in").onclick=async()=>{pw=$("pw").value;try{render(await call());sessionStorage.pw=pw}catch(e){$("err").textContent=e.message}};
+$("sg").onclick=()=>act("setGreeting",{value:$("greet").value});
+$("ae").onclick=()=>act("addEmployee",{name:$("en").value,number:$("enum").value});
+$("ar").onclick=()=>act("addReason",{label:$("rl").value});
+if(pw)call().then(render).catch(()=>{});
+</script></html>
