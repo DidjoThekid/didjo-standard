@@ -1,47 +1,135 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Administration · Didjo Standard</title>
 <style>
-:root{--bg:#14161a;--panel:#1d2026;--ink:#eef0f3;--mute:#8d94a0;--ok:#3ddc97;--bad:#ff7a7a}
+:root{--bg:#14161a;--panel:#1d2026;--ink:#eef0f3;--mute:#8d94a0;--ok:#3ddc97;--bad:#ff7a7a;--line:#2c313a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
-main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}h1{margin:0 0 1rem}h2{font-size:1.05rem;margin:2rem 0 .6rem}
+main{max-width:70rem;margin:0 auto;padding:1.2rem 1rem 4rem}h1{margin:0 0 .8rem;font-size:1.4rem}h2{font-size:1.05rem;margin:0 0 .6rem}
 section{background:var(--panel);border-radius:10px;padding:1rem 1.2rem;margin-bottom:1rem}
-input,button{padding:.5rem .7rem;border-radius:8px;border:1px solid #2c313a;background:#14161a;color:var(--ink);font:inherit;margin:.2rem .3rem .2rem 0}
+input,select,textarea,button{padding:.45rem .6rem;border-radius:8px;border:1px solid var(--line);background:#14161a;color:var(--ink);font:inherit;margin:.15rem .25rem .15rem 0;max-width:100%}
 button{background:var(--ok);color:#0b1f16;border:0;font-weight:600;cursor:pointer}button.del{background:transparent;color:var(--bad);border:1px solid var(--bad)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
-table{width:100%;border-collapse:collapse}td,th{padding:.4rem .5rem;text-align:left;border-bottom:1px solid #2c313a;vertical-align:top}th{color:var(--mute);font-weight:500}
-code{font-size:.8rem;color:var(--mute);word-break:break-all}.err{color:var(--bad)}.wide{width:min(100%,28rem)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:1rem}nav button{background:var(--panel);color:var(--ink);border:1px solid var(--line)}nav button.on{background:var(--ok);color:#0b1f16;border-color:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{padding:.35rem .4rem;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mute);font-weight:500}
+.sc{overflow-x:auto}code{font-size:.75rem;color:var(--mute);word-break:break-all}.err{color:var(--bad)}.mute{color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.6rem;margin-bottom:1rem}.card{background:var(--panel);border-radius:10px;padding:.8rem 1rem}.card b{display:block;font-size:1.6rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem}label{display:block;color:var(--mute);margin:.5rem 0 .1rem}
+.bub{background:#14161a;border-left:3px solid var(--ok);border-radius:6px;padding:.5rem .7rem;margin-bottom:.5rem}.bub small{display:block;color:var(--mute)}
+.days label{display:inline-block;margin-right:.6rem;color:var(--ink)}[hidden]{display:none!important}
 </style>
 <body><main><h1>Administration</h1>
 <section id="login"><label>Mot de passe <input id="pw" type="password"></label><button id="in">Entrer</button><p class="err" id="err" role="alert"></p></section>
 <div id="app" hidden>
-<section><h2 style="margin-top:0">Message d'accueil</h2><input id="greet" class="wide"><button id="sg">Enregistrer</button></section>
-<section><h2 style="margin-top:0">Employés</h2><div style="overflow-x:auto"><table id="emps"></table></div>
-<input id="en" placeholder="Nom"><input id="enum" placeholder="+33742859644"><button id="ae">Ajouter l'employé</button>
-<p style="color:var(--mute)">Le jeton sert à connecter l'app de l'employé.</p></section>
-<section><h2 style="margin-top:0">Motifs d'appel</h2><div id="rs"></div><input id="rl" placeholder="Nouveau motif"><button id="ar">Ajouter le motif</button></section>
-<section><h2 style="margin-top:0">Derniers appels</h2><div style="overflow-x:auto"><table id="cs"></table></div></section>
+<nav id="tabs"></nav>
+<div id="t-dash"></div>
+<div id="t-emps" hidden><section><h2>Employés</h2><div class="sc"><table id="emps"></table></div>
+<p><input id="en" placeholder="Nom"><input id="enum" placeholder="+33742859644"><button id="ae">Ajouter l'employé</button></p>
+<p class="mute">Le jeton sert à connecter l'app de l'employé. Désactivé = absent du menu vocal.</p></section></div>
+<div id="t-set" hidden><div class="grid"><section><h2>Réglages du menu vocal</h2><form id="sf" onsubmit="return false"></form><button id="ss">Enregistrer les réglages</button></section>
+<section><h2>Aperçu du parcours de l'appelant</h2><div id="prev"></div></section></div></div>
+<div id="t-reasons" hidden><section><h2>Motifs d'appel</h2><div id="rs"></div><p><input id="rl" placeholder="Nouveau motif"><button id="ar">Ajouter le motif</button></p></section></div>
+<div id="t-calls" hidden><section><h2>Appels</h2><button class="del" id="cc">Tout supprimer</button><div class="sc"><table id="cs"></table></div></section></div>
+<div id="t-vm" hidden><section><h2>Messages vocaux</h2><div class="sc"><table id="vms"></table></div></section></div>
+<div id="t-orders" hidden><section><h2>Commandes</h2>
+<p><input id="oc" placeholder="Client"><input id="op" placeholder="Téléphone"><input id="od" placeholder="Détails"><input id="oa" type="number" step="0.01" placeholder="Montant €"><button id="ao">Ajouter la commande</button></p>
+<div class="sc"><table id="os"></table></div></section></div>
 </div></main>
 <script>
 const $=id=>document.getElementById(id);
 const h=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ST={ok:"Disponible",pause:"En pause",off:"Hors ligne",waiting:"En attente",ringing:"Sonne",done:"Terminé",missed:"Manqué"};
-let pw=sessionStorage.pw||"";
+const OS={new:"Nouvelle",processing:"En cours",done:"Terminée",cancelled:"Annulée"};
+const TABS=[["dash","Tableau de bord"],["emps","Employés"],["set","Réglages et aperçu"],["reasons","Motifs"],["calls","Appels"],["vm","Messages vocaux"],["orders","Commandes"]];
+const TXT=[["greeting","Message d'accueil"],["ask_reason","Question sur le motif"],["unavailable_msg","Personne disponible ou sans réponse"],["voicemail_msg","Invitation à laisser un message"],["closed_msg","Message hors horaires"],["goodbye_msg","Message de fin"]];
+const VOICES=["Polly.Lea","Polly.Remi","Polly.Celine","Polly.Mathieu"],DAYS=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const fd=d=>new Date(d).toLocaleString("fr-FR");
+let pw=sessionStorage.pw||"",D=null,tab="dash";
 async function call(body){
   const r=await fetch("/api/admin",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+pw,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
   const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d;
 }
-function render(d){
-  $("login").hidden=true;$("app").hidden=false;$("greet").value=d.greeting;
-  $("emps").innerHTML="<tr><th>Nom</th><th>Numéro</th><th>Statut</th><th>Jeton de l'app</th><th></th></tr>"+
-    d.employees.map(e=>`<tr><td>${h(e.name)}</td><td>${h(e.number)}</td><td>${ST[e.status]||""}</td><td><code>${h(e.token)}</code></td><td><button class="del" onclick="act('delEmployee',{id:${+e.id}})">Supprimer</button></td></tr>`).join("");
-  $("rs").innerHTML=d.reasons.map(r=>`<div>${h(r.label)} <button class="del" onclick="act('delReason',{id:${+r.id}})">Supprimer</button></div>`).join("");
-  $("cs").innerHTML="<tr><th>Date</th><th>De</th><th>Motif</th><th>Employé</th><th>État</th></tr>"+
-    d.calls.map(c=>`<tr><td>${new Date(c.created_at).toLocaleString("fr-FR")}</td><td>${h(c.from_number)}</td><td>${h(c.reason)}</td><td>${h(c.employee)}</td><td>${ST[c.state]||""}</td></tr>`).join("");
+async function act(action,extra={},ask){
+  if(ask&&!confirm(ask))return;
+  try{D=await call({action,...extra});show(tab)}catch(e){alert(e.message)}
 }
-async function act(action,extra){try{render(await call({action,...extra}));$("err").textContent=""}catch(e){alert(e.message)}}
-$("in").onclick=async()=>{pw=$("pw").value;try{render(await call());sessionStorage.pw=pw}catch(e){$("err").textContent=e.message}};
-$("sg").onclick=()=>act("setGreeting",{value:$("greet").value});
+const R={
+dash(){
+  const today=D.calls.filter(c=>new Date(c.created_at).toDateString()===new Date().toDateString());
+  const cards=[["Appels aujourd'hui",today.length],["Manqués aujourd'hui",today.filter(c=>c.state==="missed").length],
+    ["Employés disponibles",D.employees.filter(e=>e.active&&e.status==="ok").length],["Messages vocaux",D.voicemails.length],
+    ["Commandes ouvertes",D.orders.filter(o=>["new","processing"].includes(o.status)).length]];
+  $("t-dash").innerHTML=`<div class="cards">${cards.map(([a,b])=>`<div class="card"><b>${b}</b>${h(a)}</div>`).join("")}</div>
+  <section><h2>Derniers appels</h2><div class="sc"><table>${callRows(D.calls.slice(0,8),false)}</table></div></section>`;
+},
+emps(){
+  const o=v=>Object.entries(ST).slice(0,3).map(([k,l])=>`<option value="${k}" ${k===v?"selected":""}>${l}</option>`).join("");
+  $("emps").innerHTML="<tr><th>Nom</th><th>Numéro</th><th>Statut</th><th>Actif</th><th>Jeton</th><th></th></tr>"+D.employees.map(e=>`<tr>
+  <td><input id="en_${e.id}" value="${h(e.name)}"></td><td><input id="enu_${e.id}" value="${h(e.number)}"></td>
+  <td><select id="es_${e.id}">${o(e.status)}</select></td><td><input type="checkbox" id="ea_${e.id}" ${e.active?"checked":""}></td>
+  <td><code>${h(e.token)}</code></td><td><button onclick="saveEmp(${e.id})">Enregistrer</button>
+  <button class="ghost" onclick="act('resetToken',{id:${e.id}},'Nouveau jeton : app deconnectee. Continuer ?')">Nouveau jeton</button>
+  <button class="del" onclick="act('delEmployee',{id:${e.id}},'Supprimer cet employe ?')">Supprimer</button></td></tr>`).join("");
+},
+set(){
+  const s=D.settings,days=s.days.split(",");
+  $("sf").innerHTML=TXT.map(([k,l])=>`<label for="s_${k}">${l}</label><input id="s_${k}" style="width:100%" value="${h(s[k])}">`).join("")+
+  `<label for="s_voice">Voix</label><select id="s_voice">${VOICES.map(v=>`<option ${v===s.voice?"selected":""}>${v}</option>`).join("")}</select>
+  <label for="s_ring_timeout">Durée de sonnerie (secondes, 5 à 60)</label><input id="s_ring_timeout" type="number" min="5" max="60" value="${h(s.ring_timeout)}">
+  <label><input type="checkbox" id="s_voicemail_enabled" ${s.voicemail_enabled==="1"?"checked":""}> Messagerie vocale activée</label>
+  <label><input type="checkbox" id="s_hours_enabled" ${s.hours_enabled==="1"?"checked":""}> Limiter aux horaires d'ouverture (heure de Paris)</label>
+  <input id="s_hours_open" type="time" value="${h(s.hours_open)}"> à <input id="s_hours_close" type="time" value="${h(s.hours_close)}">
+  <div class="days">${DAYS.map((d,i)=>`<label><input type="checkbox" id="d_${i+1}" ${days.includes(String(i+1))?"checked":""}> ${d}</label>`).join("")}</div>`;
+  $("sf").oninput=$("sf").onchange=()=>$("prev").innerHTML=preview(collect());
+  $("prev").innerHTML=preview(collect());
+},
+reasons(){
+  $("rs").innerHTML=D.reasons.map((r,i)=>`<div><span class="mute">Touche ${i+1}</span> <input id="rl_${r.id}" value="${h(r.label)}">
+  <button onclick="act('updateReason',{id:${r.id},label:$('rl_${r.id}').value})">Enregistrer</button>
+  <button class="del" onclick="act('delReason',{id:${r.id}},'Supprimer ce motif ?')">Supprimer</button></div>`).join("")||"<p class='mute'>Aucun motif : l'appelant passe directement au choix de l'employé.</p>";
+},
+calls(){$("cs").innerHTML=callRows(D.calls,true)},
+vm(){
+  $("vms").innerHTML="<tr><th>Date</th><th>De</th><th>Durée</th><th>Écoute</th><th></th></tr>"+D.voicemails.map(v=>`<tr><td>${fd(v.created_at)}</td><td>${h(v.from_number)}</td><td>${+v.duration} s</td>
+  <td>${/^https:\/\//.test(v.url)?`<a href="${h(v.url)}" target="_blank" rel="noopener">Écouter</a>`:""}</td>
+  <td><button class="del" onclick="act('delVoicemail',{id:${+v.id}},'Supprimer ce message ?')">Supprimer</button></td></tr>`).join("");
+},
+orders(){
+  $("os").innerHTML="<tr><th>Date</th><th>Client</th><th>Téléphone</th><th>Détails</th><th>Montant</th><th>Statut</th><th></th></tr>"+D.orders.map(o=>`<tr><td>${fd(o.created_at)}</td><td>${h(o.customer)}</td><td>${h(o.phone)}</td><td>${h(o.details)}</td><td>${(+o.amount).toFixed(2)} €</td>
+  <td><select onchange="act('updateOrder',{id:${o.id},status:this.value})">${Object.entries(OS).map(([k,l])=>`<option value="${k}" ${k===o.status?"selected":""}>${l}</option>`).join("")}</select></td>
+  <td><button class="del" onclick="act('delOrder',{id:${o.id}},'Supprimer cette commande ?')">Supprimer</button></td></tr>`).join("");
+}};
+function callRows(rows,del){
+  return "<tr><th>Date</th><th>De</th><th>Motif</th><th>Employé</th><th>État</th>"+(del?"<th></th>":"")+"</tr>"+rows.map(c=>`<tr><td>${fd(c.created_at)}</td><td>${h(c.from_number)}</td><td>${h(c.reason)}</td><td>${h(c.employee)}</td><td>${ST[c.state]||""}</td>
+  ${del?`<td><button class="del" onclick="act('delCall',{id:${c.id}},'Supprimer cet appel ?')">Supprimer</button></td>`:""}</tr>`).join("");
+}
+function saveEmp(id){act("updateEmployee",{id,name:$("en_"+id).value,number:$("enu_"+id).value,status:$("es_"+id).value,active:$("ea_"+id).checked})}
+function collect(){
+  const v={};TXT.forEach(([k])=>v[k]=$("s_"+k).value);
+  v.voice=$("s_voice").value;v.ring_timeout=$("s_ring_timeout").value;v.hours_open=$("s_hours_open").value;v.hours_close=$("s_hours_close").value;
+  v.voicemail_enabled=$("s_voicemail_enabled").checked?"1":"0";v.hours_enabled=$("s_hours_enabled").checked?"1":"0";
+  v.days=[1,2,3,4,5,6,7].filter(i=>$("d_"+i).checked).join(",");return v;
+}
+function preview(v){
+  const emps=D.employees.filter(e=>e.active&&e.status==="ok"),L=[];
+  const end=v.voicemail_enabled==="1"?` ${v.voicemail_msg} [bip, enregistrement du message]`:" [fin de l'appel]";
+  if(v.hours_enabled==="1")L.push([`Hors horaires (${v.hours_open} à ${v.hours_close})`,v.closed_msg+end]);
+  L.push(["Accueil",`${v.greeting} ${D.reasons.length?v.ask_reason+" "+D.reasons.map((r,i)=>`Tapez ${i+1} pour ${r.label}.`).join(" "):""}`]);
+  L.push(["Choix de l'employé",emps.length?emps.map((e,i)=>`Tapez ${i+1} pour ${e.name}.`).join(" "):v.unavailable_msg+end]);
+  L.push(["Transfert",`« Je vous mets en relation avec [employé]. » Sonnerie pendant ${v.ring_timeout} secondes.`]);
+  L.push(["Sans réponse",v.unavailable_msg+end]);
+  return L.map(([a,t])=>`<div class="bub"><small>${h(a)}</small>${h(t)}</div>`).join("")+`<p class="mute">Voix : ${h(v.voice)}</p>`;
+}
+function show(t){
+  tab=t;$("tabs").innerHTML=TABS.map(([k,l])=>`<button class="${k===t?"on":""}" onclick="show('${k}')">${l}</button>`).join("");
+  TABS.forEach(([k])=>$("t-"+k).hidden=k!==t);R[t]();
+}
+function start(d){D=d;$("login").hidden=true;$("app").hidden=false;show(tab);}
+$("in").onclick=async()=>{pw=$("pw").value;try{start(await call());sessionStorage.pw=pw}catch(e){$("err").textContent=e.message}};
 $("ae").onclick=()=>act("addEmployee",{name:$("en").value,number:$("enum").value});
+$("ss").onclick=()=>act("saveSettings",{values:collect()});
 $("ar").onclick=()=>act("addReason",{label:$("rl").value});
-if(pw)call().then(render).catch(()=>{});
+$("cc").onclick=()=>act("clearCalls",{},"Supprimer tout l'historique des appels ?");
+$("ao").onclick=()=>act("addOrder",{customer:$("oc").value,phone:$("op").value,details:$("od").value,amount:$("oa").value});
+setInterval(async()=>{if(D&&["dash","calls","vm"].includes(tab)){try{D=await call();R[tab]()}catch{}}},10000);
+if(pw)call().then(start).catch(()=>{});
 </script></html>
