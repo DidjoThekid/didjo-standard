@@ -1,0 +1,20 @@
+name: build-app
+on: { workflow_dispatch: {}, push: { tags: ["v*"] } }
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install tauri-cli --version "^2" --locked
+      - run: cargo tauri icon icon.png
+        working-directory: app/src-tauri
+      - run: cargo tauri build
+        working-directory: app/src-tauri
+      - uses: actions/upload-artifact@v4
+        with:
+          name: didjo-standard-${{ matrix.os }}
+          path: app/src-tauri/target/release/bundle/**
